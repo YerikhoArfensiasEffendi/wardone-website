@@ -1,192 +1,150 @@
-# WARDONE Interactive Web Platform
+<p align="center">
+  <img src="./public/assets/cover.jpg" alt="WARDONE 3D WebGL Platform Banner" width="100%" />
+</p>
 
-Dokumentasi arsitektur teknis, sistem grafis tiga dimensi, dan standar performa visual komunitas WARDONE.
+<h1 align="center">WARDONE Interactive 3D Web Platform</h1>
 
-Dibuat secara khusus untuk menghadirkan pengalaman web imersif yang memadukan rendering grafis modern, interaksi sensor perangkat fisik, dan tata letak responsif adaptif.
+<p align="center">
+  <strong>Three.js Graphics &middot; Draco Compression &middot; Adaptive Motion</strong><br />
+  Platform web komunitas interaktif tiga dimensi berbasis WebGL2, kompresi geometri Google Draco, sensor giroskop perangkat fisik, tata suara spasial, dan kompositor sentuh adaptif berkecepatan tinggi.
+</p>
 
+<p align="center">
+  <a href="https://wardone.so791.com"><strong>Buka Website Live</strong></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#arsitektur-sistem">Arsitektur</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#saluran-grafis-3d-dan-draco">Grafis 3D</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#panduan-menjalankan-secara-lokal">Instalasi</a>
+  &nbsp;&middot;&nbsp;
+  <a href="./LICENSE">Lisensi MIT</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/WebGL2-Three.js-070B19?style=flat-square&logo=threedotjs&logoColor=7AD1F5" alt="Three.js" />
+  <img src="https://img.shields.io/badge/Compression-Google%20Draco%2083%25-070B19?style=flat-square&logoColor=7AD1F5" alt="Draco" />
+  <img src="https://img.shields.io/badge/Runtime-Node.js%20Native-0D1E36?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/License-MIT-7AD1F5?style=flat-square" alt="Lisensi MIT" />
+</p>
+
+---
 
 ## Visi dan Konsep Utama
 
-Platform web WARDONE dirancang sebagai representasi digital dari ruang komunitas WARDONE. Fokus utama pengembangan adalah menciptakan dunia visual yang hidup tanpa mengorbankan kecepatan akses dan kenyamanan navigasi pengguna, baik pada perangkat desktop berlayar lebar maupun perangkat ponsel pintar dengan keterbatasan komputasi grafis.
+Platform web **WARDONE** dirancang sebagai ruang digital interaktif komunitas yang memadukan kualitas grafis 3D setara studio dengan kecepatan akses tinggi di desktop maupun ponsel pintar. Seluruh mesin utama dibangun dengan arsitektur web native tanpa beban framework berlebih sehingga waktu muat tetap singkat dan gerak antarmuka tetap mulus.
 
-Sistem ini menggabungkan rendering objek 3D interaktif, efek kedalaman paralaks berlapis, tata suara spasial dinamis, serta sistem tata letak modern yang sepenuhnya dibangun dengan standar web murni tanpa ketergantungan pada pustaka pihak ketiga yang berlebihan.
+### Kemampuan Utama
 
+1. **Rendering Maskot 3D WebGL2:** Menampilkan karakter maskot WARDONE secara langsung di peramban dengan material berbasis fisik, pencahayaan hemisfer, serta peta pantulan lingkungan (*HDR environment map*).
+2. **Kompresi Geometri Google Draco:** Ukuran berkas model mentah di atas 31 MB ditekan menjadi 5,0 MB (efisiensi unduhan lebih dari 83 persen) dengan dekompresi WebAssembly asinkron di latar belakang.
+3. **Sensor Giroskop & Paralaks Berlapis:** Membaca gerakan kursor desktop serta sensor giroskop ponsel melalui penyaringan sinyal halus untuk menciptakan kedalaman spasial alami.
+4. **Kompositor Sentuh Adaptif & Pembatas Beban GPU:** Membatasi rasio piksel perangkat secara cerdas (maksimal 1.5 pada desktop dan 1.0 pada seluler) untuk menjaga stabilitas frame rate dan mencegah panas berlebih.
+5. **Tata Suara Spasial & Penyaji Node.js Mandiri:** Dilengkapi dukungan pemutaran audio Web Audio API serta server HTTP Node.js mandiri (`server.js`) dengan dukungan *HTTP 206 Partial Content*.
+
+---
 
 ## Arsitektur Sistem
 
-Sistem web WARDONE dibangun dengan pemisahan peran yang tegas antara lapisan penyaji statis, mesin rendering grafis tiga dimensi, modul kontrol sensor fisik, dan pengelola alur interaksi antarmuka pengguna.
-
 ```mermaid
 flowchart TD
-    subgraph ClientLayer["Perangkat Pengguna"]
-        BrowserWindow["Jendela Peramban"]
-        HardwareSensors["Sensor Gerak dan Giroskop"]
-        PointerInput["Kursor dan Sentuhan Layar"]
+    subgraph Client["Perangkat Pengguna"]
+        Browser["Jendela Peramban"]
+        Sensors["Sensor Gerak & Giroskop"]
+        Input["Kursor & Sentuhan Layar"]
     end
 
-    subgraph CoreEngine["Mesin Inti Web WARDONE"]
-        PlatformRouter["Deteksi Kemampuan Perangkat"]
-        TouchCompositor["Kompositor Sentuh Alami"]
-        ScrollTimeline["Pengatur Garis Waktu Gulir"]
-        GyroProcessor["Penyaring Sinyal Sensor"]
+    subgraph Engine["Mesin Inti Web WARDONE"]
+        Router["Deteksi Kemampuan Perangkat"]
+        Compositor["Kompositor Sentuh & Garis Waktu Gulir"]
+        Filter["Penyaring Sinyal Sensor"]
     end
 
-    subgraph GraphicsPipeline["Saluran Grafis Tiga Dimensi"]
-        DracoDecoder["Dekoder WebAssembly Draco"]
-        SceneGraph["Graf Objek Tiga Dimensi"]
-        ThreeRenderer["Penyaji WebGL2 Tiga Dimensi"]
-        ShaderPass["Efek Pantulan dan Pencahayaan"]
+    subgraph Graphics["Saluran Grafis 3D"]
+        Draco["Dekoder WebAssembly Draco"]
+        Scene["Graf Objek 3D & Pencahayaan"]
+        Renderer["Penyaji WebGL2 Three.js"]
     end
 
-    subgraph AssetServer["Penyaji Aset dan Data"]
-        NodeServer["Penyaji Asli Node"]
-        ModelStorage["Berkas Geometri Terkompresi"]
-        TextureStorage["Peta Tekstur Lingkungan"]
-        AudioStorage["Berkas Suara Spasial"]
+    subgraph Assets["Penyaji Aset Node.js"]
+        Server["server.js Native HTTP"]
+        Models["Model Geometri & Tekstur"]
+        Audio["Berkas Audio Spasial"]
     end
 
-    BrowserWindow --> PlatformRouter
-    HardwareSensors --> GyroProcessor
-    PointerInput --> GyroProcessor
-
-    PlatformRouter --> TouchCompositor
-    PlatformRouter --> ScrollTimeline
-
-    GyroProcessor --> SceneGraph
-    ScrollTimeline --> SceneGraph
-
-    ModelStorage --> DracoDecoder
-    DracoDecoder --> SceneGraph
-    TextureStorage --> ShaderPass
-
-    SceneGraph --> ThreeRenderer
-    ShaderPass --> ThreeRenderer
-    ThreeRenderer --> BrowserWindow
-
-    AudioStorage --> CoreEngine
+    Browser --> Router
+    Sensors --> Filter
+    Input --> Filter
+    Router --> Compositor
+    Filter --> Scene
+    Compositor --> Scene
+    Server --> Models
+    Server --> Audio
+    Models --> Draco
+    Draco --> Scene
+    Scene --> Renderer
+    Renderer --> Browser
+    Audio --> Engine
 ```
 
+---
 
-## Saluran Grafis Tiga Dimensi dan Kompresi Draco
+## Saluran Grafis 3D dan Draco
 
-Pengalaman visual utama ditenagai oleh mesin WebGL2 yang mampu merender karakter maskot WARDONE secara langsung di peramban dengan kualitas material tingkat tinggi.
+| Tahap Pemrosesan | Spesifikasi Teknis | Dampak Performa |
+| :--- | :--- | :--- |
+| Kuantisasi Geometri Draco | Kompresi koordinat vertex dari 31+ MB ke 5,0 MB | Pengurangan beban unduhan lebih dari 83 persen |
+| Dekompresi WebAssembly | Eksekusi asinkron sebelum frame pertama ditampilkan | Menghindari jeda antarmuka utama (*main thread*) |
+| Pencahayaan Berbasis Fisik | Hemisfer alami serta peta lingkungan reflektif | Tampilan material realistis dengan beban shader terukur |
+| Pembatas Rasio Piksel | Maksimal `1.5` desktop dan `1.0` seluler | Menjaga kelancaran gerak dan kestabilan suhu GPU |
 
-### Kompresi Geometri dengan Draco
+---
 
-Berkas model tiga dimensi mentah berukuran lebih dari 31 megabita, ukuran yang terlalu masif untuk didistribusikan secara efisien melalui jaringan seluler. Untuk mengatasi hal ini, geometri model dikompresi menggunakan teknologi Google Draco.
+## Struktur Direktori
 
-* Kompresi Kuantisasi Posisi: Koordinat titik vertex dikuantisasi secara presisi sehingga mempertahankan bentuk kurva karakter secara sempurna.
-* Pengurangan Ukuran: Ukuran berkas berhasil ditekan hingga 5.0 megabita, menghasilkan efisiensi unduhan lebih dari 83 persen.
-* Dekompresi Asinkron: Modul WebAssembly Draco Decoder bekerja di latar belakang untuk menguraikan data geometri terkompresi langsung ke dalam memori grafis peramban sebelum proses render pertama dimulai.
-
-### Sistem Pencahayaan dan Material
-
-Karakter maskot menggunakan material berbasis fisik yang merespons kondisi cahaya lingkungan secara dinamis:
-
-* Pencahayaan Hemisfer: Menghasilkan bayangan alami antara bagian atas yang terkena cahaya langit dan bagian bawah yang memantulkan warna tanah atau awan.
-* Peta Lingkungan Dinamis: Menggunakan peta High Dynamic Range beresolusi terukur untuk memberikan efek kilau reflektif pada permukaan helm dan baju luar maskot.
-* Pembatasan Beban Grafis: Pada perangkat dengan resolusi layar sangat tinggi, rasio piksel perangkat dibatasi secara pintar pada angka maksimal 1.5 untuk desktop dan 1.0 untuk perangkat seluler guna mencegah panas berlebih pada unit pemroses grafis.
-
-
-## Mesin Sensor Gerak dan Giroskop Fisik
-
-Pada perangkat seluler, interaksi kursor tradisional digantikan oleh sistem pelacakan orientasi fisik perangkat secara langsung.
-
-```mermaid
-flowchart LR
-    SensorRaw["Sinyal Mentah Sensor Ponsel"] --> AngleClamp["Pembatasan Sudut Pandang"]
-    AngleClamp --> LowPassFilter["Penyaring Frekuensi Rendah"]
-    LowPassFilter --> SmoothInterpolation["Penghalusan Eksponensial"]
-    SmoothInterpolation --> CameraMatrix["Pembaruan Matriks Kamera"]
-    CameraMatrix --> ViewportRender["Tampilan Layar Halus"]
+```text
+wardone-website/
+├── public/
+│   ├── assets/                      # Cover banner, model 3D Draco, tekstur, audio
+│   ├── vendor/                      # Pustaka Three.js & dekoder lokal
+│   ├── index.html                   # Dokumen utama web interaktif
+│   ├── main.js                      # Orkestrator adegan & siklus interaksi
+│   ├── mascot.js                    # Pengendali karakter 3D WebGL2
+│   ├── parallax.js                  # Mesin kedalaman paralaks & sensor giroskop
+│   ├── audio.js                     # Pengelola tata suara spasial Web Audio API
+│   └── style.css                    # Sistem desain & tata letak responsif
+├── src/                             # Komponen antarmuka modular Svelte
+├── server.js                        # Server HTTP Node.js mandiri
+├── package.json                     # Konfigurasi modul & skrip eksekusi
+├── LICENSE                          # Lisensi MIT
+└── README.md                        # Dokumentasi teknis platform
 ```
 
-### Algoritma Penghalusan Sensor
+---
 
-Sinyal orientasi sudut dari sensor perangkat sering kali memiliki derau acak frekuensi tinggi akibat getaran tangan pengguna. Mesin giroskop WARDONE menerapkan filter matematika khusus:
+## Panduan Menjalankan Secara Lokal
 
-1. Normalisasi Sumbu: Mengambil parameter kemiringan horizontal dan vertikal, lalu memusatkannya pada posisi santai saat ponsel dipegang di depan pengguna.
-2. Pembatasan Rentang Maksimum: Sudut rotasi dibatasi secara proporsional agar sudut pandang kamera tidak berputar melebihi batas pandang alami adegan.
-3. Interpolasi Eksponensial: Setiap pembaruan posisi menggunakan faktor lerp bertahap, sehingga pergerakan kamera terasa anggun dan bebas dari patahan visual.
+1. Kloning repositori ke perangkat lokal:
 
-
-## Arsitektur Adaptif Seluler
-
-Tantangan terbesar dalam merancang situs berbasis grafis tinggi adalah menjaga agar perangkat ponsel tetap bekerja dengan kecepatan 60 hingga 120 bingkai per detik tanpa mengalami panas atau jeda gulir layar.
-
-Situs WARDONE menerapkan arsitektur ganda yang membedakan penanganan grafis antara mode desktop dan seluler:
-
-```mermaid
-flowchart TD
-    subgraph ModeDesktop["Arsitektur Mode Desktop"]
-        VirtualScroll["Mesin Gulir Halus Virtual"]
-        MultiCanvas["Tiga Sesi Penyaji WebGL2 Sekaligus"]
-        LayeredParallax["Enam Lapisan Efek Paralaks CSS"]
-        HeavyBackdrop["Efek Blur dan Bayangan Kompleks"]
-    end
-
-    subgraph ModeMobile["Arsitektur Mode Seluler Cerdas"]
-        NativeTouch["Kompositor Sentuh Alami 120 FPS"]
-        SingleCanvas["Satu Sesi WebGL2 Utama Saja"]
-        SmartCulling["Penghentian Render Otomatis Saat Keluar Layar"]
-        CssKeyframes["Animasi Ringan Berbasis GPU CSS"]
-    end
-
-    CheckWidth{"Deteksi Lebar Layar"}
-    CheckWidth -->|Lebar di atas 768px| ModeDesktop
-    CheckWidth -->|Lebar di bawah 768px| ModeMobile
+```bash
+git clone https://github.com/YerikhoArfensiasEffendi/wardone-website.git
+cd wardone-website
 ```
 
-### Keunggulan Arsitektur Seluler WARDONE
+2. Jalankan server lokal Node.js (memerlukan Node.js versi 18 atau lebih baru):
 
-* Akses Sentuh Alami: Menghilangkan pembungkus gulir virtual pada ponsel sehingga peramban dapat memanfaatkan thread kompositor perangkat keras secara penuh. Hasilnya adalah respons sentuh instan dengan nol milidetik latensi.
-* Penghematan Memori Grafis: Penyaji WebGL2 untuk bagian tengah dan bawah dinonaktifkan pada perangkat ponsel, digantikan oleh aset visual berkecepatan tinggi yang dianimasikan menggunakan akselerasi perangkat keras CSS.
-* Penghentian Render di Luar Bidang Pandang: Begitu pengguna menggulir melewati area sambutan utama, siklus animasi maskot tiga dimensi langsung ditidurkan. Hal ini menghemat konsumsi baterai dan membebaskan siklus kerja prosesor.
-* Penghapusan Filter Berat: Filter blur dinamis dan bayangan kompleks yang membebani kinerja kartu grafis ponsel dihilangkan secara selektif pada tampilan seluler untuk menjamin stabilitas rendering visual.
-
-
-## Tata Suara Spasial Interaktif
-
-Platform ini dilengkapi sistem audio interaktif berbasis Web Audio API yang dirancang untuk memberikan kedalaman atmosfer tanpa mengganggu kenyamanan pengguna.
-
-* Atmosfer Lingkungan: Trek suara latar berulang yang dirancang secara halus untuk menemani eksplorasi pengguna di dalam dunia langit WARDONE.
-* Efek Respon Antarmuka: Suara frekuensi terarah saat pengguna berinteraksi dengan tombol aksi atau elemen interaktif tertentu.
-* Kepatuhan Kebijakan Peramban: Sistem secara tertib mematuhi aturan peramban modern mengenai pelarangan pemutaran suara otomatis, di mana saluran audio hanya akan aktif setelah adanya tindakan fisik nyata pertama dari pengguna.
-
-
-## Tipografi Adaptif dan Desain Responsif
-
-Semua komponen tata letak, ukuran teks, dan jarak spasi antar elemen dikalkulasi secara matematis menggunakan fungsi kalkulasi skala peramban murni.
-
-* Penggunaan Skala Matematis: Nilai ukuran font menggunakan kombinasi persentase lebar layar dan nilai piksel batas untuk memastikan keterbacaan yang sempurna di semua ukuran layar, mulai dari ponsel berlayar 360 piksel hingga monitor resolusi ultra tinggi.
-* Variabel Desain Terpusat: Semua palet warna, mulai dari biru langit khas WARDONE hingga gradasi malam, didefinisikan dalam variabel terpusat yang memudahkan penyesuaian tema secara konsisten.
-
-
-## Infrastruktur dan Penyiapan Lingkungan
-
-Server web produksi dirancang seringkas mungkin sesuai prinsip minimalisme performa tinggi:
-
-```mermaid
-flowchart LR
-    BrowserClient["Peramban Klien"] --> NginxEdge["Lapisan LiteSpeed atau Nginx"]
-    NginxEdge --> CompressionGate["Kompresi Brotli dan Gzip"]
-    CompressionGate --> NodeCore["Server Inti Node"]
-    NodeCore --> StaticFiles["Penyimpanan Berkas Statis"]
+```bash
+npm start
 ```
 
-### Menjalankan Server Lokal
+3. Buka alamat lokal yang ditampilkan di terminal untuk meninjau pengalaman 3D WebGL secara penuh.
 
-Proyek ini tidak memerlukan kompilasi rumit dan dapat langsung dijalankan menggunakan instalasi standar Node.
+---
 
-1. Buka terminal pada direktori proyek.
-2. Jalankan perintah eksekusi server:
-   node server.js
-3. Buka alamat lokal di peramban:
-   http://localhost:3333
+## Pengembang dan Lisensi
 
+Dirancang dan dikembangkan oleh **[Yerikho Arfensias Effendi](https://github.com/YerikhoArfensiasEffendi)** untuk komunitas **WARDONE**.
 
-## Lisensi dan Hak Cipta
+Proyek ini dirilis di bawah ketentuan **MIT License**. Keterangan lengkap tersedia pada berkas [LICENSE](./LICENSE).
 
-Perangkat lunak ini dirilis di bawah lisensi terbuka MIT License.
-
-Hak cipta dilindungi oleh Yerikho Arfensias Effendi dan Komunitas WARDONE. Anda bebas menggunakan, memodifikasi, dan mendistribusikan kode ini untuk keperluan komunitas dan pengembangan teknologi visual.
+Hak cipta &copy; 2026 **Yerikho Arfensias Effendi**.
